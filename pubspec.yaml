@@ -292,7 +292,7 @@ dependency_overrides:
   kart_motoru:
     git:
       url: https://github.com/taktemurr-ops/kart-motoru
-      ref: aabe30a00c2c9869b9e6b54f04db67ddee8b620e
+      ref: aa84af5aa8dfc0d781df672e2b07a1bd73c6dd93
 
 dev_dependencies:
   flutter_test:
