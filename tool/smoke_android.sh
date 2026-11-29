@@ -46,7 +46,7 @@ infra() {
   cat /proc/pressure/memory /proc/pressure/cpu 2>/dev/null || true
   if command -v gdb >/dev/null; then
     echo "--- gdb ---"
-    sudo -n timeout 240 coredumpctl --no-pager debug -1 --debugger-arguments="-batch -ex 'info threads' -ex bt -ex 'info symbol \$pc' -ex 'x/6i \$pc' -ex 'info sharedlibrary'" 2>&1 | grep -vE "^\s*$|^warning|Downloading" | head -120 || true
+    sudo -n timeout 240 coredumpctl --no-pager debug -1 --debugger-arguments="-batch -ex 'info threads' -ex bt -ex 'info symbol \$pc' -ex 'x/6i \$pc' -ex 'info sharedlibrary'" 2>&1 | grep -E "Program terminated|^\* |^#[0-9]|in section|No symbol|=> |Thread .* \(LWP|\.so" | grep -vE "^0x|New LWP" | head -60 || true
   fi
   echo "--- emülatör çökme dökümleri ---"
   find /tmp/android-runner "$HOME/.android" -maxdepth 4 \( -name "*.dmp" -o -name "*crash*" -o -name "*.log" \) -mmin -60 2>/dev/null | head -20 || true
