@@ -9,7 +9,7 @@ Giochi di Carte riunisce 63 giochi di carte e 105 varianti in un'unica app, con 
 • Pacchetti di varianti: Varianti di Batak (5), Varietà di Solitari (100)
 
 In evidenza
-• Da 100.000 livelli per gioco; ogni smazzata è verificata da un risolutore o da un'IA forte, ogni livello si può vincere.
+• 100.000 livelli per gioco.
 • Suggerimenti, annulla e chiusura automatica.
 • Livelli giornalieri e settimanali, missioni e obiettivi.
 • Carte a quattro colori per il daltonismo, 33 lingue.

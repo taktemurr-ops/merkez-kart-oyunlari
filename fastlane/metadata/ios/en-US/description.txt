@@ -1,4 +1,4 @@
-Card Games brings 63 card games and 105 variants together in one app, with our own card design. Patience games, classics against smart rivals and original card puzzles; every game keeps its own progress, missions and achievements.
+Card Games brings together 63 card games and 105 variants with decks drawn for this app: patience games such as Klondike and Spider; table classics such as Spades, Hearts, Euchre and Bridge; rummy games, real-time speed games and card puzzles. Table games are played against computer opponents, and every game keeps its own progress, missions and achievements.
 
 • Solitaire: Klondike, Spider, Free Cells, Pyramid, Three Peaks, Golf, Yukon, Scorpion, Forty Thieves, Canfield, Accordion, Clock
 • Trick-taking: Batak, Hearts, Spades, Whist, Exact Call, Briscola, Sueca, King, Euchre, Belote, Klaverjas, Jass, Pinochle, Skat, Sheepshead, Contract Bridge, Bezique, French Tarot, Tarneeb, Trix, Baloot, Hokm, Twenty-Nine, Doppelkopf
@@ -9,11 +9,11 @@ Card Games brings 63 card games and 105 variants together in one app, with our o
 • Variety packs: Batak Variety (5), Solitaire Variety (100)
 
 Highlights
-• 100,000 levels per game; every deal is checked by a solver or a strong AI, so every level can be won.
+• 100,000 levels per game. Patience deals are checked by a solver and table deals by a strong computer player, so every level can be won.
 • Hints, undo and auto-finish.
 • Daily and weekly levels, missions and achievements.
-• Four-colour cards for colour blindness, 33 languages.
-• Plays offline on phones, tablets and the web.
+• Four-colour deck option for colour blindness; 33 languages.
+• Offline on phones, tablets and the web.
 • No gambling, betting or 18+ content.
 
-Purchases (such as removing ads) apply to every game in the app.
+Purchases such as ad removal cover every game in the app.
