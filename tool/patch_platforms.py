@@ -47,6 +47,15 @@ def android():
                 'android:largeScreens="true" android:xlargeScreens="true" android:anyDensity="true"/>\n    <application',
                 1,
             )
+        # Sesli komut (kart/masa motoru, speech_to_text): yalnız kullanıcı açınca istenir.
+        if "android.permission.RECORD_AUDIO" not in s:
+            s = s.replace(
+                "<application",
+                '<uses-permission android:name="android.permission.RECORD_AUDIO"/>\n'
+                '    <queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>\n'
+                '    <application',
+                1,
+            )
         if "android:resizeableActivity" not in s:
             s = s.replace("<application", '<application android:resizeableActivity="true"', 1)
         # HTTPS only (no cleartext traffic) via network security config.
@@ -188,6 +197,18 @@ def ios():
                 "\t\t<string>UIInterfaceOrientationPortraitUpsideDown</string>\n"
                 "\t\t<string>UIInterfaceOrientationLandscapeLeft</string>\n"
                 "\t\t<string>UIInterfaceOrientationLandscapeRight</string>\n\t</array>\n"
+            )
+        if "NSMicrophoneUsageDescription" not in s:
+            extra += (
+                "\t<key>NSMicrophoneUsageDescription</key>\n"
+                "\t<string>Sesli komutla oynamak için (yalnız mikrofon düğmesine bastığında birkaç saniye dinler; ses kaydedilmez). / "
+                "For playing by voice (listens for a few seconds only when you tap the mic button; nothing is recorded).</string>\n"
+            )
+        if "NSSpeechRecognitionUsageDescription" not in s:
+            extra += (
+                "\t<key>NSSpeechRecognitionUsageDescription</key>\n"
+                "\t<string>Söylediğin hamleyi yazıya çevirmek için; mümkünse telefonda yapılır. / "
+                "To turn the move you say into text; done on the phone when possible.</string>\n"
             )
         s = re.sub(r"\s*<key>UIRequiresFullScreen</key>\s*<true/>", "", s)
         # Keep App Transport Security strict (HTTPS only).
