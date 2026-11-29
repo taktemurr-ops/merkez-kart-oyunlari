@@ -44,6 +44,10 @@ infra() {
   sudo -n journalctl --no-pager --since "-15min" 2>/dev/null | grep -iE "oomd|oom|qemu|coredump|segv|abrt" | tail -20 || true
   sudo -n coredumpctl --no-pager info -1 2>/dev/null | grep -E "PID|Signal|Executable|Stack trace|#[0-9]" | head -30 || true
   cat /proc/pressure/memory /proc/pressure/cpu 2>/dev/null || true
+  if command -v gdb >/dev/null; then
+    echo "--- gdb ---"
+    sudo -n timeout 240 coredumpctl --no-pager debug -1 --debugger-arguments="-batch -ex 'info threads' -ex bt -ex 'info symbol \$pc' -ex 'x/6i \$pc' -ex 'info sharedlibrary'" 2>&1 | grep -vE "^\s*$|^warning|Downloading" | head -120 || true
+  fi
   echo "--- emülatör çökme dökümleri ---"
   find /tmp/android-runner "$HOME/.android" -maxdepth 4 \( -name "*.dmp" -o -name "*crash*" -o -name "*.log" \) -mmin -60 2>/dev/null | head -20 || true
   echo "infra" > "smoke/$NAME-result.txt"
