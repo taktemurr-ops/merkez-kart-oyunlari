@@ -89,6 +89,8 @@ jobs:
           pkill -f KotlinCompileDaemon || true
           pkill -f GradleDaemon || true
           free -m
+      - name: gdb (çekirdek dökümü yığın izi için)
+        run: sudo apt-get install -y -q gdb > /dev/null 2>&1 || true
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
