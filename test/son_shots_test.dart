@@ -27,6 +27,7 @@ import 'package:studio_core/core/telemetry.dart';
 import 'layout_check.dart';
 
 import 'dart:io' as ssio;
+import 'dart:typed_data' as sstd;
 import 'dart:ui' as ssui;
 import 'package:flutter/rendering.dart' as ssr;
 import 'package:flutter/services.dart' as sssv;
@@ -35,6 +36,9 @@ import 'package:studio_core/app/approved_hub.dart' as ssah;
 import 'package:studio_core/app/covers.dart' as sscv;
 import 'package:studio_core/online/social_ui.dart' as sssu;
 import 'package:studio_core/online/legal.dart' as sslg;
+import 'package:studio_core/app/studio_look.dart' as sslk;
+import 'package:studio_core/app/desktop_input.dart' as ssdi;
+import 'package:flutter_localizations/flutter_localizations.dart' as ssl10n;
 
 final issues = LayoutIssues();
 
@@ -63,7 +67,17 @@ bool _skip(Size s) => s.width > s.height && s.shortestSide < 600;
 
 final List<String> _ssLog = [];
 
+Future<void> _ssSettle(WidgetTester tester) async {
+  for (var r = 0; r < 3; r++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 700)));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+}
+
 Future<void> _ssShoot(WidgetTester tester, String name) async {
+  await _ssSettle(tester);
   for (var i = 0; i < 10; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
@@ -82,7 +96,7 @@ Future<void> _ssShoot(WidgetTester tester, String name) async {
   _ssLog.add('OK $name');
 }
 
-Future<void> _ssScrolls(WidgetTester tester) async {
+Future<void> _ssScrolls(WidgetTester tester, {String prefix = 'kaydir'}) async {
   for (var k = 1; k <= 3; k++) {
     final sc = find.byType(Scrollable);
     if (sc.evaluate().isEmpty) break;
@@ -92,7 +106,26 @@ Future<void> _ssScrolls(WidgetTester tester) async {
       _ssLog.add('KAYDIRMA $k: $e');
     }
     await tester.pump(const Duration(milliseconds: 600));
-    await _ssShoot(tester, 'kaydir$k');
+    await _ssShoot(tester, '$prefix$k');
+  }
+}
+
+Future<void> _ssFonts() async {
+  // Yazı tipi belirtilmeyen metinler (ör. seçim çipleri) testte kutu çizilmesin.
+  try {
+    final artifacts = ssio.File(ssio.Platform.resolvedExecutable).parent.parent.parent;
+    final mf = ssio.Directory('${artifacts.path}/material_fonts');
+    if (!mf.existsSync()) return;
+    final files = mf.listSync().whereType<ssio.File>().where((f) => f.path.contains('Roboto-') && f.path.endsWith('.ttf'));
+    for (final fam in ['FlutterTest', 'Ahem']) {
+      final l = sssv.FontLoader(fam);
+      for (final f in files) {
+        l.addFont(Future.value(sstd.ByteData.sublistView(f.readAsBytesSync())));
+      }
+      await l.load();
+    }
+  } catch (e) {
+    _ssLog.add('yazı tipi: $e');
   }
 }
 
@@ -107,6 +140,7 @@ void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     await loadRealFonts();
+    await _ssFonts();
     _ssMocks();
   });
   tearDownAll(() {
@@ -124,26 +158,41 @@ void main() {
     });
     setScreen(tester, const Size(393, 852), dpr: 2.75);
     tester.platformDispatcher.localeTestValue = const Locale('tr');
-    try {
-      await tester.pumpWidget(ssah.ApprovedHubApp(hub: hub.hubConfig, style: look.approvedStyle, services: s));
-      for (var i = 0; i < 40; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-      if (find.byType(ApprovedHubShell).evaluate().isEmpty) throw StateError('kabuk açılmadı');
-      _ssLog.add('kip: ApprovedHubApp');
-    } catch (e) {
-      _ssLog.add('ApprovedHubApp olmadı ($e); kabuk doğrudan');
-      tester.takeException();
-      await tester.pumpWidget(fresh(MaterialApp(
+    final lk = look.approvedStyle.look;
+    final theme = sslk.buildStudioTheme(lk);
+    await tester.pumpWidget(sslk.StudioLookScope(
+      look: lk,
+      child: MaterialApp(
         debugShowCheckedModeBanner: false,
+        scrollBehavior: const ssdi.StudioScrollBehavior(),
+        theme: theme,
+        darkTheme: theme,
+        themeMode: ThemeMode.dark,
+        locale: const Locale('tr'),
+        supportedLocales: const [Locale('tr'), Locale('en')],
+        localizationsDelegates: const [
+          ssl10n.GlobalMaterialLocalizations.delegate,
+          ssl10n.GlobalWidgetsLocalizations.delegate,
+          ssl10n.GlobalCupertinoLocalizations.delegate,
+        ],
         home: ApprovedHubShell(hub: hub.hubConfig, style: look.approvedStyle, services: s, lang: 'tr'),
-      )));
-      for (var i = 0; i < 30; i++) {
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      ),
+    ));
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
     }
     await _ssShoot(tester, 'ana');
     await _ssScrolls(tester);
+    // Oyun galerisi sekmesi.
+    final tab = find.text('Oyunlar');
+    if (tab.evaluate().isNotEmpty) {
+      await tester.tap(tab.last, warnIfMissed: false);
+      await tester.pump(const Duration(milliseconds: 600));
+      await _ssShoot(tester, 'galeri');
+      await _ssScrolls(tester, prefix: 'galeri');
+    } else {
+      _ssLog.add('Oyunlar sekmesi yok');
+    }
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
   }, timeout: const Timeout(Duration(minutes: 8)));
