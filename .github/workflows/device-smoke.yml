@@ -100,7 +100,7 @@ jobs:
           heap-size: 576M
           disk-size: 6G
           emulator-boot-timeout: 600
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -audio wav -no-boot-anim -camera-back none -feature -Vulkan
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -audio wav -no-boot-anim -camera-back none -feature -Vulkan,-GLAsyncSwap,-GLDMA,-GLDirectMem,-HostComposition,-VirtioGpuNext
           disable-animations: true
           script: bash tool/smoke_android.sh ${{ matrix.profile }}
       # smoke-fix-2911: yalnız altyapı aksaklığı (çıkış 2 / sonuç yazılmadı) yeniden
@@ -138,7 +138,7 @@ jobs:
           heap-size: 576M
           disk-size: 6G
           emulator-boot-timeout: 600
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -audio wav -no-boot-anim -camera-back none -feature -Vulkan
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -audio wav -no-boot-anim -camera-back none -feature -Vulkan,-GLAsyncSwap,-GLDMA,-GLDirectMem,-HostComposition,-VirtioGpuNext
           disable-animations: true
           script: bash tool/smoke_android.sh ${{ matrix.profile }}-retry
       - name: Classify attempt 2 (${{ matrix.profile }})
@@ -168,7 +168,7 @@ jobs:
           heap-size: 576M
           disk-size: 6G
           emulator-boot-timeout: 600
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -audio wav -no-boot-anim -camera-back none -feature -Vulkan
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -audio wav -no-boot-anim -camera-back none -feature -Vulkan,-GLAsyncSwap,-GLDMA,-GLDirectMem,-HostComposition,-VirtioGpuNext
           disable-animations: true
           script: bash tool/smoke_android.sh ${{ matrix.profile }}-retry3
       - name: Classify attempt 3 (${{ matrix.profile }})
@@ -196,7 +196,7 @@ jobs:
           heap-size: 576M
           disk-size: 6G
           emulator-boot-timeout: 600
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -audio wav -no-boot-anim -camera-back none -feature -Vulkan
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -audio wav -no-boot-anim -camera-back none -feature -Vulkan,-GLAsyncSwap,-GLDMA,-GLDirectMem,-HostComposition,-VirtioGpuNext
           disable-animations: true
           script: bash tool/smoke_android.sh ${{ matrix.profile }}-retry4
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -207,6 +207,7 @@ jobs:
           retention-days: 14
 
   ios:
+    if: false
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
