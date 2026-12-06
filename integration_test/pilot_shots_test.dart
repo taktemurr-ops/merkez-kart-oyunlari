@@ -22,6 +22,7 @@ import 'package:studio_core/app/services/audio.dart';
 import 'package:studio_core/app/services/prefs_backend.dart';
 import 'package:studio_core/app/services/purchases.dart';
 import 'package:studio_core/app/studio_look.dart';
+import 'package:studio_core/core/progression.dart';
 import 'package:studio_core/core/strings.dart';
 import 'package:studio_core/core/telemetry.dart';
 import 'package:studio_core/redesign/rd_design.dart';
@@ -94,6 +95,8 @@ void main() {
       final st = (await tester.runAsync(() => s.stateFor(g)))!;
       st.save.stats['tutorial_seen'] = 1;
       st.save.language = lang;
+      // Örnek oyuncu ilerlemesi (seviye 12, seviyenin %75'i).
+      st.save.totalXp = PlayerProgression.totalXpFor(12) + PlayerProgression.xpForNext(12) * 3 ~/ 4;
     }
     Widget app(Widget home) => Directionality(
           textDirection: Strings(lang).rtl ? TextDirection.rtl : TextDirection.ltr,
