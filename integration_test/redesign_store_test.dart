@@ -28,7 +28,7 @@ import 'package:studio_core/core/telemetry.dart';
 import 'package:studio_core/redesign/rd_design.dart';
 import 'package:studio_core/redesign/rd_ui.dart';
 
-import 'store_texts.dart';
+import 'store_captions.dart';
 
 
 /// Hedefler: ad, mantıksal boyut, piksel oranı.
@@ -249,8 +249,18 @@ void main() {
       for (final g in games.take(3))
         (double sz) => RdArt(cover: cfg.coverFor(g.gameId), color: g.seedColor, icon: g.icon, size: sz, radius: sz * 0.18),
     ];
+    // Kabuğun Detay, Oyun ve Sonuç ekranlarında açtığı oyun (kahraman sırası,
+    // öne çıkanlar, başlangıç oyunları): başlıklar bu oyuna göre yazılır.
+    final pack = design.kit ?? design.art;
+    GameConfig? subject;
+    for (final id in [...?pack?.homeGames, ...style.featured, ...cfg.starters]) {
+      for (final g in cfg.allGames) {
+        if (subject == null && g.gameId == id) subject = g;
+      }
+    }
+    final shown = subject ?? cfg.allGames.first;
     // Oyun ekranı öğretici penceresiz ve görselin dilinde açılsın.
-    final states = [for (final g in games.take(8)) (await tester.runAsync(() => s.stateFor(g)))!];
+    final states = [for (final g in {...games.take(8), shown}) (await tester.runAsync(() => s.stateFor(g)))!];
     for (final st in states) {
       st.save.stats['tutorial_seen'] = 1;
     }
@@ -259,13 +269,16 @@ void main() {
     final langs = only.isEmpty ? Strings.languages : only.split(',');
     var count = 0;
     for (final lang in langs) {
-      final li = Strings.languages.indexOf(lang);
       final rtl = Strings(lang).rtl;
       for (final st in states) {
         st.save.language = lang;
       }
+      final cap = storeGameCaptions(lang,
+          hubTagline: Strings.pick(cfg.tagline, lang),
+          game: cfg.localized(shown.title, lang),
+          gameTagline: cfg.localized(shown.tagline, lang));
       for (final (kind, box, ratio) in _targets) {
-        _caption.value = storeCaptions[0][li];
+        _caption.value = cap['home']!;
         await tester.pumpWidget(_store(
           d: design,
           box: box,
@@ -292,7 +305,7 @@ void main() {
         for (var k = 0; k < screens.length; k++) {
           await rdDebugOpen(ctx, 'home');
           await tester.pump();
-          _caption.value = storeCaptions[k % storeCaptions.length][li];
+          _caption.value = cap[screens[k]] ?? '';
           if (screens[k] != 'home') {
             await tester.runAsync(() => rdDebugOpen(ctx, screens[k]));
             await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
