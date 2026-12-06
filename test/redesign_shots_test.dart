@@ -7,6 +7,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -69,6 +70,20 @@ void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
     await loadRealFonts();
+    // Merkezin paketli yazı tipleri (RdFira / RdSerif) gerçek çizilsin.
+    Future<void> fam(String name, String prefix) async {
+      final dir = Directory('assets/fonts');
+      if (!dir.existsSync()) return;
+      final files = dir.listSync().whereType<File>().where((f) => f.path.split('/').last.startsWith(prefix) && f.path.endsWith('.ttf')).toList();
+      if (files.isEmpty) return;
+      final l = FontLoader(name);
+      for (final f in files) {
+        l.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+      }
+      await l.load();
+    }
+    await fam('RdFira', 'FiraSans-');
+    await fam('RdSerif', 'Bitter-');
     for (final ch in ['xyz.luan/audioplayers', 'xyz.luan/audioplayers.global']) {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(MethodChannel(ch), (call) async => null);
