@@ -275,6 +275,7 @@ void main() {
       }
       final cap = storeGameCaptions(lang,
           hubTagline: Strings.pick(cfg.tagline, lang),
+          hubTitle: Strings.pick(cfg.title, lang),
           game: cfg.localized(shown.title, lang),
           gameTagline: cfg.localized(shown.tagline, lang));
       for (final (kind, box, ratio) in _targets) {
