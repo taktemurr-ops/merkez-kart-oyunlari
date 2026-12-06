@@ -27,7 +27,7 @@ import 'package:studio_core/core/telemetry.dart';
 import 'package:studio_core/redesign/rd_design.dart';
 import 'package:studio_core/redesign/rd_ui.dart';
 
-const _screen = Size(390, 844);
+const _screen = Size(390, 960);
 final _key = GlobalKey();
 
 Future<HubServices> _services() async {

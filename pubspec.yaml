@@ -13,7 +13,7 @@ dependencies:
   studio_core:
     git:
       url: https://github.com/taktemurr-ops/studio-core
-      ref: f2c824d3458e31808b9506672c4a9d9441e0b7d8
+      ref: b9742d1f470b156af59842b30a9cf55e4a6beed8
   # Merkezdeki oyunlar (her biri kendi deposunda)
   oyun_klondike_solitaire:
     git:
@@ -288,11 +288,11 @@ dependency_overrides:
   studio_core:
     git:
       url: https://github.com/taktemurr-ops/studio-core
-      ref: f2c824d3458e31808b9506672c4a9d9441e0b7d8
+      ref: b9742d1f470b156af59842b30a9cf55e4a6beed8
   kart_motoru:
     git:
       url: https://github.com/taktemurr-ops/kart-motoru
-      ref: 6658f6a92a10960f37507c9a7f6e6a968a78870f
+      ref: 1dff93ffab507e98004597d50f8f7fbcec6d074f
 
 dev_dependencies:
   flutter_test:
@@ -336,6 +336,12 @@ flutter:
           weight: 800
           style: italic
         - asset: assets/fonts/FiraSans-BlackItalic.ttf
+          weight: 900
+          style: italic
+    # Giriş başlığı (Bitter, SIL OFL 1.1; assets/fonts/Bitter-OFL.txt): ağır italik serifli.
+    - family: RdSerif
+      fonts:
+        - asset: assets/fonts/Bitter-BlackItalic.ttf
           weight: 900
           style: italic
 
