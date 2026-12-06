@@ -5,6 +5,7 @@
 @Tags(['boyut'])
 library;
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -51,6 +52,8 @@ final _key = GlobalKey();
 Future<void> _shot(WidgetTester tester, String name) async {
   for (var i = 0; i < 8; i++) {
     await tester.pump(const Duration(milliseconds: 150));
+    // Varlık görselleri gerçek zamanlı yüklenir/çözülür.
+    if (i.isEven) await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
   }
   await tester.runAsync(() async {
     final b = _key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -79,6 +82,9 @@ void main() {
     final s = (await tester.runAsync(_services))!;
     final cfg = hub.hubConfig;
     final design = rdDesignFor(cfg.hubId)!;
+    File('shots/redesign/games.json')
+      ..createSync(recursive: true)
+      ..writeAsStringSync(jsonEncode([for (final g in cfg.allGames) {'id': g.gameId, 'tr': cfg.localized(g.title, 'tr')}]));
     final style = rdLookStyle(design, look.approvedStyle);
     // Test ortamında tema yazıları da gerçek yazı tipiyle çizilsin.
     final base = buildStudioTheme(style.look);
