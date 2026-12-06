@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:merkez_kart_oyunlari/main.dart' as hub;
@@ -54,6 +55,52 @@ void _log(String line) {
   print(line);
 }
 
+/// Son yakalanan hatanın yığın izinden ilk birkaç uygulama/paket satırı.
+String _lastStack = '';
+
+String _frames(StackTrace? st) {
+  if (st == null) return '';
+  final out = <String>[];
+  for (final l in '$st'.split('\n')) {
+    if (!l.contains('package:') || l.contains('package:flutter/') || l.contains('package:flutter_test/') || l.contains('package:stack_trace')) continue;
+    out.add(l.replaceFirst(RegExp(r'^#\d+\s+'), '').trim());
+    if (out.length >= 4) break;
+  }
+  return out.join(' <- ');
+}
+
+final _shotKey = GlobalKey();
+
+/// Açık sayfa yığını (tanılama için).
+class _Obs extends NavigatorObserver {
+  final List<Route<dynamic>> stack = [];
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => stack.add(route);
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => stack.remove(route);
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => stack.remove(route);
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    final i = oldRoute == null ? -1 : stack.indexOf(oldRoute);
+    if (i >= 0 && newRoute != null) stack[i] = newRoute;
+  }
+}
+
+final _obs = _Obs();
+
+/// Ekranda ne var (tanılama): bilinen anahtarlar ve sayfa yığını.
+String _where() {
+  final keys = <String>[];
+  for (final e in find.byWidgetPredicate((w) => w.key is ValueKey<String> && '${(w.key! as ValueKey<String>).value}'.startsWith('rd-')).evaluate()) {
+    final k = (e.widget.key! as ValueKey<String>).value;
+    if (!keys.contains(k)) keys.add(k);
+    if (keys.length > 8) break;
+  }
+  final play = find.byType(PlayScreen).evaluate().isNotEmpty;
+  return '[ekranda: ${play ? 'oyun ' : ''}${keys.join(' ')}; yığın: ${_obs.stack.map((r) => r is PopupRoute ? 'pencere' : r.runtimeType.toString().split('<').first).join(' > ')}]';
+}
+
 class _Run {
   final WidgetTester t;
   final String id;
@@ -66,10 +113,12 @@ class _Run {
     if (e == null || e is MissingPluginException) return;
     if (e is PlatformException) return;
     final msg = '$e'.replaceAll('\n', ' ');
-    issues.add('$step: istisna: ${msg.length > 400 ? msg.substring(0, 400) : msg}');
+    final at = _lastStack.isEmpty ? '' : ' @ $_lastStack';
+    _lastStack = '';
+    issues.add('$step: istisna: ${msg.length > 300 ? msg.substring(0, 300) : msg}$at');
   }
 
-  void issue(String step, String what) => issues.add('$step: $what');
+  void issue(String step, String what) => issues.add('$step: $what ${_where()}');
 
   /// Gerçek zamanlı kısa bekleme (arka plan işleri) + birkaç kare.
   Future<void> settle({int ms = 120, int pumps = 5}) async {
@@ -101,10 +150,11 @@ class _Run {
 
   /// Sayfayı kaydırarak [f]'yi görünür yapar.
   Future<bool> reveal(Finder f) async {
-    for (var i = 0; i < 10 && f.evaluate().isEmpty; i++) {
-      final sc = find.byType(Scrollable);
+    // Dikey kaydırılan alan (yatay şeritler değil).
+    final sc = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down);
+    for (var i = 0; i < 12 && f.hitTestable().evaluate().isEmpty; i++) {
       if (sc.evaluate().isEmpty) break;
-      await t.drag(sc.first, const Offset(0, -300), warnIfMissed: false);
+      await t.drag(sc.last, const Offset(0, -300), warnIfMissed: false);
       await t.pump(const Duration(milliseconds: 200));
     }
     if (f.evaluate().isEmpty) return false;
@@ -136,12 +186,11 @@ class _Run {
   Finder get result => find.byKey(const ValueKey('rd-result'));
 
   /// Oyun ekranı açıldı; yükleme göstergesi kalkana dek bekler (ms; -1: kalkmadı).
-  Future<int> load(String step) async {
+  Future<int> load(String step, Stopwatch sw) async {
     if (!await until(play)) {
       issue(step, 'oyun ekranı açılmadı');
       return -1;
     }
-    final sw = Stopwatch()..start();
     while (sw.elapsedMilliseconds < 20000 && spinner.evaluate().isNotEmpty) {
       await settle(ms: 100, pumps: 2);
     }
@@ -151,7 +200,7 @@ class _Run {
       return -1;
     }
     final ms = sw.elapsedMilliseconds;
-    if (ms > 6000) issue(step, 'yükleme yavaş: $ms ms');
+    if (ms > 8000) issue(step, 'yükleme yavaş: $ms ms');
     await settle(ms: 60, pumps: 4);
     check('$step (ilk kare)');
     // İlk açılışta "Nasıl oynanır" penceresi gelebilir: hatasız açılmalı, kapanır.
@@ -159,6 +208,39 @@ class _Run {
     await settle(ms: 40, pumps: 3);
     return ms;
   }
+
+  /// Oyun alanı çizildi mi: küçük bir görüntüde renk çeşitliliği ve parlaklık.
+  Future<void> drawn(String step) async {
+    final b = _shotKey.currentContext?.findRenderObject();
+    if (b is! RenderRepaintBoundary) return;
+    final stats = await t.runAsync(() async {
+      final img = await b.toImage(pixelRatio: 0.12);
+      final data = await img.toByteData();
+      if (data == null) return null;
+      final px = data.lengthInBytes ~/ 4;
+      // Üst çubuk (ilk %15) dışındaki alan.
+      final w = img.width;
+      final start = (img.height * 0.15).floor() * w;
+      double sum = 0, sq = 0;
+      var n = 0;
+      for (var i = start; i < px; i++) {
+        final r = data.getUint8(i * 4), g = data.getUint8(i * 4 + 1), bl = data.getUint8(i * 4 + 2);
+        final y = 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+        sum += y;
+        sq += y * y;
+        n++;
+      }
+      if (n == 0) return null;
+      final mean = sum / n;
+      return (mean, math.sqrt(math.max(0, sq / n - mean * mean)));
+    });
+    if (stats == null) return;
+    final (mean, sd) = stats;
+    lum = '${mean.toStringAsFixed(0)}/${sd.toStringAsFixed(1)}';
+    if (sd < 3) issue(step, 'oyun alanı tek renk (çizilmemiş olabilir) parlaklık=$lum');
+  }
+
+  String lum = '-';
 
   /// Duraklat düğmesi → duraklatma penceresi → Devam et.
   Future<void> pauseResume(String step, {bool backKey = false}) async {
@@ -199,7 +281,12 @@ class _Run {
   Future<void> poke(String step, int n) async {
     final r = math.Random(id.hashCode);
     for (var i = 0; i < n; i++) {
-      if (play.evaluate().isEmpty) return;
+      // Tur bittiyse (oyun sayfası kapanıyor/sonuç geliyor) dokunuş durur:
+      // sonuç sayfasındaki düğmelere rastgele basılmasın.
+      final pe = play.evaluate();
+      if (pe.isEmpty || result.evaluate().isNotEmpty) return;
+      final route = ModalRoute.of(pe.first);
+      if (route == null || !route.isActive) return;
       final rect = t.getRect(play.first);
       final p = Offset(rect.left + rect.width * (0.06 + 0.88 * r.nextDouble()), rect.top + rect.height * (0.16 + 0.80 * r.nextDouble()));
       if (i % 4 == 3) {
@@ -209,8 +296,15 @@ class _Run {
       }
       await t.pump(const Duration(milliseconds: 90));
       check('$step #$i');
+      // Oyunun açtığı pencere (ör. kendi duraklat düğmesi) hemen kapatılır:
+      // rastgele dokunuş "Çık"a basıp oyundan çıkmasın.
+      if (play.evaluate().isNotEmpty && find.byType(ModalBarrier).evaluate().length > 1) {
+        closePopups();
+        await t.pump(const Duration(milliseconds: 50));
+      }
       if (i % 5 == 4) {
-        await settle(ms: 40, pumps: 3);
+        // Oyun zamanı da ilerlesin (çarpışma, düşme, süre, rakip hamlesi).
+        await settle(ms: 40, pumps: 8);
         check('$step #$i');
         if (play.evaluate().isNotEmpty) closePopups();
       }
@@ -245,11 +339,19 @@ void main() {
       addTearDown(tester.platformDispatcher.clearAllTestValues);
       _log('DUMAN_BASLA|${g.gameId}');
       final run = _Run(tester, g.gameId);
+      _obs.stack.clear();
       final s = (await tester.runAsync(_services))!;
       final design = rdDesignFor(cfg.hubId)!;
       final style = rdLookStyle(design, look.approvedStyle);
       final theme = buildStudioTheme(style.look);
-      await tester.pumpWidget(StudioLookScope(
+      final origOnError = FlutterError.onError;
+      FlutterError.onError = (d) {
+        _lastStack = _frames(d.stack);
+        origOnError?.call(d);
+      };
+      await tester.pumpWidget(RepaintBoundary(
+        key: _shotKey,
+        child: StudioLookScope(
         look: style.look,
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
@@ -257,9 +359,10 @@ void main() {
           darkTheme: theme,
           themeMode: ThemeMode.dark,
           locale: const Locale('tr'),
+          navigatorObservers: [_obs],
           home: ApprovedHubShell(hub: cfg, style: style, services: s, lang: 'tr'),
         ),
-      ));
+      )));
       await run.settle(ms: 300);
       tester.takeException();
       final ctx = tester.element(find.byKey(const ValueKey('rd-shell')));
@@ -287,16 +390,18 @@ void main() {
             run.issue('seçim', 'seçim sayfası/başlat düğmesi yok');
           } else {
             run.texts('seçim');
+            final sw = Stopwatch()..start();
             await tester.tap(go.first, warnIfMissed: false);
             await run.settle(ms: 100);
             run.check('başlat');
             // 3. Oyun
-            loadMs = await run.load('oyun');
+            loadMs = await run.load('oyun', sw);
             if (loadMs >= 0) {
               run.texts('oyun');
+              await run.drawn('ilk kare');
               await run.pauseResume('duraklat');
               await run.pauseResume('geri tuşu', backKey: true);
-              await run.poke('dokunuş', 28);
+              await run.poke('dokunuş', 40);
               // 4. Turu bitir (oyun dokunuşlarla bitmediyse)
               if (run.play.evaluate().isNotEmpty) {
                 run.closePopups();
@@ -309,6 +414,8 @@ void main() {
               if (!await run.until(run.result, maxMs: 6000)) {
                 if (run.play.evaluate().isNotEmpty) {
                   run.issue('sonuç', 'tur bitince sonuç ekranı gelmedi (oyun ekranında kaldı)');
+                } else if (find.byKey(const ValueKey('rd-select-go')).evaluate().isNotEmpty) {
+                  run.issue('sonuç', 'oyun ekranı sonuçsuz kapandı (seçim sayfasına dönüldü)');
                 } else {
                   run.issue('sonuç', 'tur bitince sonuç ekranı gelmedi');
                 }
@@ -322,10 +429,11 @@ void main() {
                   if (!await run.reveal(next)) {
                     run.issue('sonuç', '"Sonraki/Yeni oyun" düğmesi yok');
                   } else {
+                    final sw2 = Stopwatch()..start();
                     await tester.tap(next.first, warnIfMissed: false);
                     await run.settle(ms: 150);
                     run.check('tekrar');
-                    if (await run.load('tekrar') >= 0) {
+                    if (await run.load('tekrar', sw2) >= 0) {
                       await tester.binding.handlePopRoute();
                       await run.settle(ms: 60);
                       if (await run.until(run.pauseDialog, maxMs: 3000)) {
@@ -386,8 +494,9 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await run.settle(ms: 50, pumps: 2);
       tester.takeException();
+      FlutterError.onError = origOnError;
       if (run.issues.isEmpty) {
-        _log('DUMAN|${g.gameId}|TAMAM|yukleme=$loadMs');
+        _log('DUMAN|${g.gameId}|TAMAM|yukleme=$loadMs|parlaklik=${run.lum}');
       } else {
         for (final i in run.issues) {
           _log('DUMAN|${g.gameId}|SORUN|$i');
