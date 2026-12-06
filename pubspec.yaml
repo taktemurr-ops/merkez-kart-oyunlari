@@ -9,11 +9,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  # Ortak çekirdek: https://github.com/taktemurr-ops/studio-core
+  # Ortak çekirdek: https://github.com/taktemurr-ops/
   studio_core:
     git:
-      url: https://github.com/taktemurr-ops/studio-core
-      ref: 575b8358bfd4c8d03cc64d295085a9cd780ac4df
+      url: https://github.com/taktemurr-ops/
+      ref: 5567b380e8b16bae0c07df4144881d79283f7c3e
   # Merkezdeki oyunlar (her biri kendi deposunda)
   oyun_klondike_solitaire:
     git:
@@ -287,8 +287,8 @@ dependency_overrides:
   # Tüm oyunlar aynı çekirdek ve kart motoru sürümünü kullansın.
   studio_core:
     git:
-      url: https://github.com/taktemurr-ops/studio-core
-      ref: 575b8358bfd4c8d03cc64d295085a9cd780ac4df
+      url: https://github.com/taktemurr-ops/
+      ref: 5567b380e8b16bae0c07df4144881d79283f7c3e
   kart_motoru:
     git:
       url: https://github.com/taktemurr-ops/kart-motoru
