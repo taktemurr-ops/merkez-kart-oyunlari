@@ -13,7 +13,7 @@ dependencies:
   studio_core:
     git:
       url: https://github.com/taktemurr-ops/studio-core
-      ref: a4ba1ffc7e5a1a923a31f0a070bcfc3a3e323957
+      ref: 49994b30254299f1850a9c093dda168a9580485a
   # Merkezdeki oyunlar (her biri kendi deposunda)
   oyun_klondike_solitaire:
     git:
@@ -288,7 +288,7 @@ dependency_overrides:
   studio_core:
     git:
       url: https://github.com/taktemurr-ops/studio-core
-      ref: a4ba1ffc7e5a1a923a31f0a070bcfc3a3e323957
+      ref: 49994b30254299f1850a9c093dda168a9580485a
   kart_motoru:
     git:
       url: https://github.com/taktemurr-ops/kart-motoru
